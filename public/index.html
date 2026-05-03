@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>视频生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+        body {
+            background: #1a1a2e;
+            color: #eee;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+        }
+        h1 {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-bottom: 20px;
+            color: #e94560;
+        }
+        .panel {
+            background: #16213e;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        h2 {
+            margin-bottom: 15px;
+            font-size: 18px;
+            color: #0f3460;
+        }
+        .form-group {
+            margin-bottom: 18px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+        select, input[type="text"], input[type="number"], textarea {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #0f3460;
+            background: #1a1a2e;
+            color: #eee;
+            font-size: 14px;
+        }
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+        .video-preview {
+            position: relative;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        .video-preview video {
+            width: 100%;
+            display: block;
+        }
+        .text-overlay {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 10px 20px;
+            border-radius: 8px;
+            color: #fff;
+            cursor: move;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .text-overlay.dragging {
+            opacity: 0.8;
+            outline: 2px dashed #e94560;
+        }
+        .slider-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .slider-group input[type="range"] {
+            flex: 1;
+        }
+        .slider-group .value {
+            min-width: 50px;
+            text-align: right;
+            font-weight: bold;
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #e94560, #0f3460);
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        button:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 20px rgba(233, 69, 96, 0.4);
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .status {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            background: #1a1a2e;
+            text-align: center;
+        }
+        .success {
+            color: #4ade80;
+        }
+        .error {
+            color: #ef4444;
+        }
+        .info {
+            color: #60a5fa;
+        }
+        .download-link {
+            display: none;
+            margin-top: 10px;
+        }
+        .download-link a {
+            color: #4ade80;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .download-link a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 视频生成器</h1>
+        
+        <div class="panel">
+            <h2>📹 选择背景视频</h2>
+            <div class="form-group">
+                <label for="background-video">背景视频</label>
+                <select id="background-video">
+                    <option value="test.mp4">test.mp4</option>
+                </select>
+            </div>
+            
+            <h2>✍️ 文本内容</h2>
+            <div class="form-group">
+                <label for="text-content">文案（每行/每句为一个段落）</label>
+                <textarea id="text-content">性爱健康科普知识
+性健康是身心健康的重要组成部分
+了解性知识有助于建立健康的亲密关系
+沟通是美好性关系的基础</textarea>
+            </div>
+            
+            <h2>🎨 文字样式</h2>
+            <div class="form-group">
+                <label>字号</label>
+                <div class="slider-group">
+                    <input type="range" id="font-size" min="12" max="60" value="20">
+                    <span class="value" id="font-size-value">20</span>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>文本区域宽度</label>
+                <div class="slider-group">
+                    <input type="range" id="box-width" min="100" max="352" value="300">
+                    <span class="value" id="box-width-value">300</span>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>文本区域高度</label>
+                <div class="slider-group">
+                    <input type="range" id="box-height" min="50" max="288" value="80">
+                    <span class="value" id="box-height-value">80</span>
+                </div>
+            </div>
+            
+            <h2>📍 文字位置 (拖拽预览)</h2>
+            <div class="form-group">
+                <label>X 坐标</label>
+                <div class="slider-group">
+                    <input type="range" id="position-x" min="0" max="352" value="26">
+                    <span class="value" id="position-x-value">26</span>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>Y 坐标</label>
+                <div class="slider-group">
+                    <input type="range" id="position-y" min="0" max="288" value="104">
+                    <span class="value" id="position-y-value">104</span>
+                </div>
+            </div>
+            
+            <button id="generate-btn">🚀 生成视频</button>
+            <div id="status" class="status info">准备就绪</div>
+            <div id="download-link" class="download-link">
+                <a href="#" id="download-a">📥 下载生成的视频</a>
+            </div>
+        </div>
+        
+        <div class="panel">
+            <h2>👁️ 预览</h2>
+            <div class="video-preview" id="video-preview">
+                <video id="bg-video" autoplay muted loop playsinline></video>
+                <div class="text-overlay" id="text-overlay">
+                    <span id="preview-text">性爱健康科普知识</span>
+                </div>
+            </div>
+            <p style="margin-top: 10px; color: #888; font-size: 13px;">
+                💡 提示：你可以直接拖拽预览中的文字区域来调整位置！
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let settings = {
+            backgroundVideo: 'test.mp4',
+            fontSize: 20,
+            boxWidth: 300,
+            boxHeight: 80,
+            positionX: 26,
+            positionY: 104,
+            textContent: ''
+        };
+
+        const bgVideo = document.getElementById('bg-video');
+        const textOverlay = document.getElementById('text-overlay');
+        const previewText = document.getElementById('preview-text');
+        const statusDiv = document.getElementById('status');
+        const downloadLink = document.getElementById('download-link');
+        const downloadA = document.getElementById('download-a');
+        const generateBtn = document.getElementById('generate-btn');
+        
+        const backgroundSelect = document.getElementById('background-video');
+        const textContentInput = document.getElementById('text-content');
+        const fontSizeSlider = document.getElementById('font-size');
+        const boxWidthSlider = document.getElementById('box-width');
+        const boxHeightSlider = document.getElementById('box-height');
+        const positionXSlider = document.getElementById('position-x');
+        const positionYSlider = document.getElementById('position-y');
+        
+        const fontSizeValue = document.getElementById('font-size-value');
+        const boxWidthValue = document.getElementById('box-width-value');
+        const boxHeightValue = document.getElementById('box-height-value');
+        const positionXValue = document.getElementById('position-x-value');
+        const positionYValue = document.getElementById('position-y-value');
+        
+        function updateVideoSource() {
+            bgVideo.src = `/videos/${settings.backgroundVideo}`;
+        }
+        
+        function updatePreview() {
+            previewText.textContent = textContentInput.value.split(/[。\n]/)[0].trim() || '预览文字';
+            textOverlay.style.fontSize = settings.fontSize + 'px';
+            textOverlay.style.width = settings.boxWidth + 'px';
+            textOverlay.style.height = settings.boxHeight + 'px';
+            textOverlay.style.left = settings.positionX + 'px';
+            textOverlay.style.top = settings.positionY + 'px';
+            
+            fontSizeValue.textContent = settings.fontSize;
+            boxWidthValue.textContent = settings.boxWidth;
+            boxHeightValue.textContent = settings.boxHeight;
+            positionXValue.textContent = settings.positionX;
+            positionYValue.textContent = settings.positionY;
+            
+            fontSizeSlider.value = settings.fontSize;
+            boxWidthSlider.value = settings.boxWidth;
+            boxHeightSlider.value = settings.boxHeight;
+            positionXSlider.value = settings.positionX;
+            positionYSlider.value = settings.positionY;
+        }
+        
+        backgroundSelect.addEventListener('change', (e) => {
+            settings.backgroundVideo = e.target.value;
+            updateVideoSource();
+        });
+        
+        textContentInput.addEventListener('input', (e) => {
+            settings.textContent = e.target.value;
+            updatePreview();
+        });
+        
+        fontSizeSlider.addEventListener('input', (e) => {
+            settings.fontSize = parseInt(e.target.value);
+            updatePreview();
+        });
+        
+        boxWidthSlider.addEventListener('input', (e) => {
+            settings.boxWidth = parseInt(e.target.value);
+            updatePreview();
+        });
+        
+        boxHeightSlider.addEventListener('input', (e) => {
+            settings.boxHeight = parseInt(e.target.value);
+            updatePreview();
+        });
+        
+        positionXSlider.addEventListener('input', (e) => {
+            settings.positionX = parseInt(e.target.value);
+            updatePreview();
+        });
+        
+        positionYSlider.addEventListener('input', (e) => {
+            settings.positionY = parseInt(e.target.value);
+            updatePreview();
+        });
+        
+        let isDragging = false;
+        let dragOffsetX, dragOffsetY;
+        
+        textOverlay.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            textOverlay.classList.add('dragging');
+            
+            const rect = textOverlay.getBoundingClientRect();
+            dragOffsetX = e.clientX - rect.left;
+            dragOffsetY = e.clientY - rect.top;
+            
+            e.preventDefault();
+        });
+        
+        document.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            
+            const previewRect = document.getElementById('video-preview').getBoundingClientRect();
+            
+            let newX = e.clientX - previewRect.left - dragOffsetX;
+            let newY = e.clientY - previewRect.top - dragOffsetY;
+            
+            newX = Math.max(0, Math.min(newX, 352 - settings.boxWidth));
+            newY = Math.max(0, Math.min(newY, 288 - settings.boxHeight));
+            
+            settings.positionX = Math.round(newX);
+            settings.positionY = Math.round(newY);
+            
+            updatePreview();
+        });
+        
+        document.addEventListener('mouseup', () => {
+            if (isDragging) {
+                isDragging = false;
+                textOverlay.classList.remove('dragging');
+            }
+        });
+        
+        generateBtn.addEventListener('click', async () => {
+            generateBtn.disabled = true;
+            statusDiv.textContent = '正在生成视频...';
+            statusDiv.className = 'status info';
+            downloadLink.style.display = 'none';
+            
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        backgroundVideo: settings.backgroundVideo,
+                        textContent: settings.textContent || textContentInput.value,
+                        fontSize: settings.fontSize,
+                        boxWidth: settings.boxWidth,
+                        boxHeight: settings.boxHeight,
+                        positionX: settings.positionX,
+                        positionY: settings.positionY
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    statusDiv.textContent = '✅ 视频生成成功！';
+                    statusDiv.className = 'status success';
+                    downloadA.href = `/download/${data.filename}`;
+                    downloadLink.style.display = 'block';
+                } else {
+                    statusDiv.textContent = '❌ 生成失败: ' + data.error;
+                    statusDiv.className = 'status error';
+                }
+            } catch (error) {
+                statusDiv.textContent = '❌ 网络错误: ' + error.message;
+                statusDiv.className = 'status error';
+            }
+            
+            generateBtn.disabled = false;
+        });
+        
+        updateVideoSource();
+        updatePreview();
+    </script>
+</body>
+</html>
